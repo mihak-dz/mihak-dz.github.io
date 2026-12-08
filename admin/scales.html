@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محك | لوحة التحكم | المقاييس</title>
+<link rel="icon" href="../assets/app-icon.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="stylesheet" href="admin.css">
+<script src="../assets/data.js"></script>
+<script src="admin-shell.js"></script>
+</head>
+<body class="font-body">
+<div id="page" data-title="المقاييس" data-subtitle="إدارة كتالوج المقاييس المقنّنة، المسودات، والخصائص السيكومترية" data-active="scales.html" hidden>
+
+  <!-- Filter & Action Toolbar -->
+  <div class="adm-panel p-4 sm:p-5 mb-5 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="relative w-full sm:w-72">
+        <span id="q-ico" class="pointer-events-none absolute inset-y-0 start-3.5 flex items-center text-slate-mute"></span>
+        <input id="q" type="search" class="field !min-h-[40px] !py-1.5 !ps-10 text-sm" placeholder="بحث باسم المقياس..." aria-label="بحث في المقاييس">
+      </div>
+      <div class="flex flex-wrap items-center gap-3 ms-auto">
+        <div class="adm-seg" role="group" aria-label="تصفية حسب الحالة" id="status-seg">
+          <button type="button" data-st="all" aria-pressed="true">الكل</button>
+          <button type="button" data-st="published" aria-pressed="false">منشور</button>
+          <button type="button" data-st="draft" aria-pressed="false">مسودة</button>
+        </div>
+        <button type="button" id="add" class="btn btn-primary !min-h-[40px] !py-1.5 text-sm">
+          <span id="add-ico"></span>
+          <span>إضافة مقياس</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="pt-3 border-t border-sand flex flex-wrap items-center gap-2" role="group" aria-label="تصفية حسب التخصص" id="spec-pills"></div>
+  </div>
+
+  <!-- Scales Table -->
+  <section class="adm-panel overflow-hidden" aria-label="جدول المقاييس">
+    <div class="overflow-x-auto relative">
+      <table class="adm-table">
+        <caption class="sr-only">قائمة المقاييس النفسية وخصائصها ومبيعاتها</caption>
+        <thead>
+          <tr>
+            <th scope="col">المقياس</th>
+            <th scope="col" class="col-hide-md">التخصص والفئة</th>
+            <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="alpha"><span>الثبات α</span><span class="sort-ind" data-sico></span></button></th>
+            <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="price"><span>السعر</span><span class="sort-ind" data-sico></span></button></th>
+            <th scope="col" class="col-hide-sm" aria-sort="descending"><button type="button" class="sort-btn" data-sort="sales" data-dir="desc"><span>المبيعات</span><span class="sort-ind" data-sico></span></button></th>
+            <th scope="col">الحالة</th>
+            <th scope="col"><span class="sr-only">تعديل</span></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  const M = MIHAK;
+  const $ = id => document.getElementById(id);
+
+  $('q-ico').innerHTML = Admin.icon('search', 16);
+  $('add-ico').innerHTML = Admin.icon('plus', 16);
+
+  let query = '';
+  let specFilter = '';
+  let statusFilter = 'all';
+  let sortKey = 'sales';
+  let sortDir = 'desc';
+
+  function render() {
+    const all = Admin.scales();
+    $('spec-pills').innerHTML = [{ id: '', name: 'كل التخصصات' }, ...M.specialties].map(sp => {
+      const count = sp.id ? all.filter(s => s.specialty === sp.id).length : all.length;
+      return `<button type="button" data-sp="${sp.id}" class="filter-pill !min-h-[34px] !py-1 text-xs" aria-pressed="${specFilter === sp.id}">${sp.name} <span class="num ms-1 opacity-70">${count}</span></button>`;
+    }).join('');
+
+    const q = query.trim();
+    let list = all.filter(s =>
+      (!specFilter || s.specialty === specFilter) &&
+      (statusFilter === 'all' || s.status === statusFilter) &&
+      (!q || s.title.includes(q) || s.desc.includes(q))
+    );
+
+    const mult = sortDir === 'asc' ? 1 : -1;
+    list.sort((a, b) => (a[sortKey] - b[sortKey]) * mult);
+
+    document.querySelectorAll('.sort-btn').forEach(btn => {
+      const active = btn.dataset.sort === sortKey;
+      btn.dataset.dir = active ? sortDir : '';
+      btn.closest('th').setAttribute('aria-sort', active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+      btn.querySelector('[data-sico]').innerHTML = Admin.icon(active ? (sortDir === 'asc' ? 'up' : 'down') : 'sort', 13);
+    });
+
+    $('rows').innerHTML = list.map(s => `
+      <tr>
+        <td>
+          <p class="font-semibold text-slate-deep">${s.title}</p>
+          <p class="text-xs text-slate-mute mt-0.5"><span class="num">v${s.version}</span> • <span class="num">${s.items}</span> بندًا • عينة <span class="num">${s.sample.toLocaleString('en-US').replace(/,/g, ' ')}</span></p>
+        </td>
+        <td class="col-hide-md">
+          <p class="text-slate-ink text-xs font-medium">${M.spec(s.specialty).name}</p>
+          <p class="text-xs text-slate-mute mt-0.5">${s.age}</p>
+        </td>
+        <td class="num font-semibold text-sage-700">${Number(s.alpha).toFixed(2)}</td>
+        <td class="num font-semibold text-slate-deep">${M.fmt(s.price)}</td>
+        <td class="num text-slate-ink col-hide-sm">${s.sales}</td>
+        <td>${Admin.chip(s.status)}</td>
+        <td class="text-end whitespace-nowrap">
+          <button type="button" class="btn btn-ghost !min-h-[34px] !py-1 !px-3 text-xs" data-edit="${s.id}">تعديل</button>
+        </td>
+      </tr>`).join('') || '<tr><td colspan="7" class="p-10 text-center text-slate-mute">لا توجد مقاييس مطابقة للتصفية الحالية.</td></tr>';
+  }
+
+  function form(s) {
+    const isNew = !s;
+    s = s || {
+      id: 'mq-' + String(Admin.scales().length + 1).padStart(2, '0'),
+      title: '',
+      specialty: 'clinical',
+      age: '',
+      items: 30,
+      minutes: 15,
+      price: 30000,
+      version: '1.0',
+      status: 'draft',
+      desc: '',
+      alpha: 0.88,
+      retest: 0.82,
+      sample: 500,
+      sales: 0,
+    };
+
+    const inp = (n, l, t = 'text', extra = '') => `
+      <label class="block text-sm self-start">
+        <span class="block text-xs font-medium text-slate-soft mb-1">${l}</span>
+        <input name="${n}" type="${t}" value="${s[n] ?? ''}" class="field !min-h-[42px] text-sm" ${extra}>
+      </label>`;
+
+    const m = Admin.modal(`
+      <form id="sf" novalidate>
+        <h2 class="font-display text-xl font-bold text-slate-deep mb-1">${isNew ? 'إضافة مقياس جديد' : 'تعديل المقياس'}</h2>
+        <p class="text-xs text-slate-mute mb-5">${isNew ? 'أدخل بيانات المقياس والخصائص السيكومترية قبل النشر.' : 'تعديل بيانات الإصدار ' + s.id}</p>
+
+        <div class="grid sm:grid-cols-2 gap-4 items-start">
+          <div class="sm:col-span-2">${inp('title', 'عنوان المقياس')}</div>
+
+          <div class="sm:col-span-2">
+            <span class="block text-xs font-medium text-slate-soft mb-1.5">التخصص</span>
+            <input type="hidden" name="specialty" value="${s.specialty}">
+            <div class="flex flex-wrap gap-2" id="f-spec-group" role="radiogroup" aria-label="التخصص">
+              ${M.specialties.map(x => `<button type="button" role="radio" aria-checked="${x.id === s.specialty}" data-fspec="${x.id}" class="filter-pill !min-h-[34px] !py-1 text-xs" aria-pressed="${x.id === s.specialty}">${x.name}</button>`).join('')}
+            </div>
+          </div>
+
+          ${inp('age', 'الفئة المستهدفة')}
+          ${inp('version', 'الإصدار')}
+          ${inp('items', 'عدد البنود', 'number', 'min="1"')}
+          ${inp('minutes', 'المدة بالدقائق', 'number', 'min="1"')}
+          ${inp('price', 'السعر (دج)', 'number', 'min="0" step="100"')}
+          ${inp('sample', 'حجم عينة التقنين', 'number', 'min="1"')}
+          ${inp('alpha', 'معامل الثبات (ألفا)', 'number', 'step="0.01" min="0" max="1"')}
+
+          <div class="self-start">
+            <span class="block text-xs font-medium text-slate-soft mb-1.5">حالة النشر</span>
+            <input type="hidden" name="status" value="${s.status}">
+            <div class="adm-seg" id="f-status-group" role="radiogroup" aria-label="حالة النشر">
+              <button type="button" role="radio" data-fst="draft" aria-checked="${s.status === 'draft'}" aria-pressed="${s.status === 'draft'}">مسودة</button>
+              <button type="button" role="radio" data-fst="published" aria-checked="${s.status === 'published'}" aria-pressed="${s.status === 'published'}">منشور</button>
+            </div>
+          </div>
+
+          <label class="block text-sm sm:col-span-2">
+            <span class="block text-xs font-medium text-slate-soft mb-1">وصف المقياس وأبعاده</span>
+            <textarea name="desc" rows="3" class="field text-sm">${s.desc}</textarea>
+          </label>
+
+          <div class="sm:col-span-2">
+            <span class="block text-xs font-medium text-slate-soft mb-1">ملف PDF (الكراسة ومفتاح التصحيح)</span>
+            <label class="flex items-center justify-center gap-2 border border-dashed border-sage-300 bg-cream-3 rounded-xl p-4 text-xs text-slate-soft cursor-pointer hover:bg-sage-50 transition-colors">
+              <span class="text-sage-700">${Admin.icon('file', 16)}</span>
+              <span id="fn">اختر ملف PDF للمقياس (اختياري في النموذج)</span>
+              <input type="file" accept="application/pdf" id="pdf" class="sr-only">
+            </label>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 mt-6 pt-4 border-t border-sand">
+          <button class="btn btn-primary" type="submit">حفظ المقياس</button>
+          <button type="button" class="btn btn-ghost" data-close>إلغاء</button>
+        </div>
+      </form>`, { wide: true });
+
+    const formEl = m.el.querySelector('#sf');
+    m.el.querySelector('#f-spec-group').addEventListener('click', e => {
+      const b = e.target.closest('[data-fspec]');
+      if (!b) return;
+      formEl.querySelector('input[name="specialty"]').value = b.dataset.fspec;
+      m.el.querySelectorAll('[data-fspec]').forEach(x => {
+        x.setAttribute('aria-pressed', String(x === b));
+        x.setAttribute('aria-checked', String(x === b));
+      });
+    });
+
+    m.el.querySelector('#f-status-group').addEventListener('click', e => {
+      const b = e.target.closest('[data-fst]');
+      if (!b) return;
+      formEl.querySelector('input[name="status"]').value = b.dataset.fst;
+      m.el.querySelectorAll('[data-fst]').forEach(x => {
+        x.setAttribute('aria-pressed', String(x === b));
+        x.setAttribute('aria-checked', String(x === b));
+      });
+    });
+
+    m.el.querySelector('#pdf').addEventListener('change', e => {
+      const f = e.target.files[0];
+      if (f) m.el.querySelector('#fn').textContent = 'تم إرفاق الملف: ' + f.name;
+    });
+
+    formEl.addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = Object.fromEntries(new FormData(e.target));
+      ['items', 'minutes', 'price', 'sample'].forEach(k => fd[k] = Number(fd[k]) || 0);
+      fd.alpha = Number(fd.alpha) || 0.85;
+      if (!fd.title.trim()) { Admin.toast('أدخل عنوان المقياس أولًا'); return; }
+      Admin.saveScale({ ...s, ...fd });
+      m.close();
+      render();
+      Admin.toast(isNew ? 'تمت إضافة المقياس بنجاح' : 'تم حفظ التعديلات');
+    });
+  }
+
+  $('q').addEventListener('input', e => { query = e.target.value; render(); });
+  $('spec-pills').addEventListener('click', e => {
+    const b = e.target.closest('[data-sp]');
+    if (b) { specFilter = b.dataset.sp; render(); }
+  });
+  $('status-seg').addEventListener('click', e => {
+    const b = e.target.closest('[data-st]');
+    if (!b) return;
+    statusFilter = b.dataset.st;
+    $('status-seg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  });
+  document.querySelectorAll('.sort-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (sortKey === btn.dataset.sort) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      else { sortKey = btn.dataset.sort; sortDir = 'desc'; }
+      render();
+    });
+  });
+  $('add').addEventListener('click', () => form());
+  $('rows').addEventListener('click', e => {
+    const b = e.target.closest('[data-edit]');
+    if (b) form(Admin.scales().find(s => s.id === b.dataset.edit));
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

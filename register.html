@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محك | تسجيل مختص</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/data.js"></script>
+<script src="assets/icons.js"></script>
+<script src="assets/shell.js"></script><script src="assets/kashida.js"></script>
+</head>
+<body class="bg-cream text-slate-ink font-body">
+<div id="site-header"></div>
+<main class="max-w-6xl mx-auto px-5 py-14">
+
+<div class="max-w-2xl mx-auto">
+  <h1 class="text-3xl font-semibold mb-2">تسجيل مختص</h1>
+  <p class="text-slate-soft mb-8">المقاييس موجهة للمختصين. نراجع طلبك ونفعّل حسابك بعد التحقق من صفتك المهنية.</p>
+  <form id="f" class="card p-6 grid gap-5 sm:grid-cols-2" novalidate>
+    <div class="sm:col-span-2">
+      <label for="name" class="block text-sm font-medium mb-1">الاسم الكامل</label>
+      <input id="name" class="field" autocomplete="name" aria-describedby="name-err">
+      <p id="name-err" class="text-danger text-sm mt-1 hidden" role="alert"></p>
+    </div>
+    <div>
+      <label for="email" class="block text-sm font-medium mb-1">البريد الإلكتروني</label>
+      <input id="email" type="email" class="field" dir="ltr" autocomplete="email" aria-describedby="email-err">
+      <p id="email-err" class="text-danger text-sm mt-1 hidden" role="alert"></p>
+    </div>
+    <div>
+      <label for="phone" class="block text-sm font-medium mb-1">رقم الهاتف</label>
+      <input id="phone" class="field" dir="ltr" inputmode="tel" placeholder="05 XX XX XX XX" aria-describedby="phone-err">
+      <p id="phone-err" class="text-danger text-sm mt-1 hidden" role="alert"></p>
+    </div>
+    <div>
+      <label for="spec" class="block text-sm font-medium mb-1">التخصص</label>
+      <select id="spec" class="field" aria-describedby="spec-err"><option value="">اختر تخصصك</option><!--S--></select>
+      <p id="spec-err" class="text-danger text-sm mt-1 hidden" role="alert"></p>
+    </div>
+    <div>
+      <label for="wilaya" class="block text-sm font-medium mb-1">الولاية</label>
+      <select id="wilaya" class="field" aria-describedby="wilaya-err"><option value="">اختر الولاية</option></select>
+      <p id="wilaya-err" class="text-danger text-sm mt-1 hidden" role="alert"></p>
+    </div>
+    <div class="sm:col-span-2">
+      <label for="proof" class="block text-sm font-medium mb-1">إثبات الصفة المهنية</label>
+      <p class="text-sm text-slate-mute mb-2">شهادة، بطاقة مهنية، أو قرار توظيف. صيغة PDF أو صورة.</p>
+      <label for="proof" class="flex items-center gap-3 border-2 border-dashed border-sage-300 rounded-xl p-4 cursor-pointer hover:bg-sage-50">
+        <span class="chip">اختيار ملف</span><span id="proof-name" class="text-sm text-slate-soft">لم يُختر أي ملف</span>
+      </label>
+      <input id="proof" type="file" class="sr-only" accept=".pdf,image/*" aria-describedby="proof-err">
+      <p id="proof-err" class="text-danger text-sm mt-1 hidden" role="alert"></p>
+    </div>
+    <div>
+      <label for="pw" class="block text-sm font-medium mb-1">كلمة المرور</label>
+      <input id="pw" type="password" class="field" dir="ltr" autocomplete="new-password" aria-describedby="pw-err">
+      <p id="pw-err" class="text-danger text-sm mt-1 hidden" role="alert"></p>
+    </div>
+    <div>
+      <label for="pw2" class="block text-sm font-medium mb-1">تأكيد كلمة المرور</label>
+      <input id="pw2" type="password" class="field" dir="ltr" autocomplete="new-password" aria-describedby="pw2-err">
+      <p id="pw2-err" class="text-danger text-sm mt-1 hidden" role="alert"></p>
+    </div>
+    <div class="sm:col-span-2 flex items-start gap-2">
+      <input id="terms" type="checkbox" class="mt-1 accent-sage-600" aria-describedby="terms-err">
+      <label for="terms" class="text-sm">أصرّح بأنني مختص، وألتزم باستعمال المقاييس في إطارها المهني وعدم نشرها.</label>
+    </div>
+    <p id="terms-err" class="sm:col-span-2 text-danger text-sm -mt-3 hidden" role="alert"></p>
+    <button class="btn btn-primary sm:col-span-2" type="submit">إرسال طلب التسجيل</button>
+  </form>
+
+  <div id="done" class="card p-8 text-center hidden" role="status">
+    <div id="done-icon" class="mx-auto w-14 h-14 rounded-full bg-brass-soft text-brass grid place-items-center mb-4"></div>
+    <h2 class="text-2xl font-semibold mb-2">طلبك قيد المراجعة</h2>
+    <p class="text-slate-soft max-w-md mx-auto mb-6">نتحقق من صفتك المهنية، وغالبا يتم ذلك خلال يوم عمل واحد. سنراسلك على بريدك حال تفعيل الحساب، وتقدر تتصفح الكتالوج في هذه الأثناء.</p>
+    <div class="flex gap-3 justify-center"><a href="catalog.html" class="btn btn-primary">تصفح المقاييس</a><a href="login.html" class="btn btn-ghost">دخول</a></div>
+  </div>
+</div>
+</main>
+<div id="site-footer"></div>
+<script>
+
+const $=id=>document.getElementById(id);
+$('done-icon').innerHTML=Icons.get('clock',26);
+$('spec').insertAdjacentHTML('beforeend', MIHAK.specialties.map(s=>`<option value="${s.id}">${s.name}</option>`).join(''));
+const WILAYAS=['أدرار','الشلف','الأغواط','أم البواقي','باتنة','بجاية','بسكرة','بشار','البليدة','البويرة','تمنراست','تبسة','تلمسان','تيارت','تيزي وزو','الجزائر','الجلفة','جيجل','سطيف','سعيدة','سكيكدة','سيدي بلعباس','عنابة','قالمة','قسنطينة','المدية','مستغانم','المسيلة','معسكر','ورقلة','وهران','البيض','إليزي','برج بوعريريج','بومرداس','الطارف','تندوف','تيسمسيلت','الوادي','خنشلة','سوق أهراس','تيبازة','ميلة','عين الدفلى','النعامة','عين تموشنت','غرداية','غليزان'];
+$('wilaya').insertAdjacentHTML('beforeend', WILAYAS.map(w=>`<option>${w}</option>`).join(''));
+$('proof').addEventListener('change',e=>{$('proof-name').textContent=e.target.files[0]?e.target.files[0].name:'لم يُختر أي ملف';});
+function err(id,msg){const e=$(id+'-err');e.textContent=msg;e.classList.toggle('hidden',!msg);$(id).setAttribute('aria-invalid',!!msg);return !msg;}
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const r=[
+    err('name',$('name').value.trim().length>=5?'':'اكتب اسمك الكامل.'),
+    err('email',/^\S+@\S+\.\S+$/.test($('email').value.trim())?'':'اكتب بريدا إلكترونيا صالحا.'),
+    err('phone',/^0[5-7]\d{8}$/.test($('phone').value.replace(/\s/g,''))?'':'رقم هاتف جزائري من 10 أرقام يبدأ بـ 05 أو 06 أو 07.'),
+    err('spec',$('spec').value?'':'اختر تخصصك.'),
+    err('wilaya',$('wilaya').value?'':'اختر ولايتك.'),
+    err('proof',$('proof').files.length?'':'أرفق ما يثبت صفتك المهنية.'),
+    err('pw',$('pw').value.length>=6?'':'كلمة المرور 6 أحرف على الأقل.'),
+    err('pw2',$('pw2').value===$('pw').value?'':'كلمتا المرور غير متطابقتين.'),
+  ];
+  const t=$('terms').checked; const te=$('terms-err'); te.textContent=t?'':'يلزم الموافقة على التصريح للمتابعة.'; te.classList.toggle('hidden',t);
+  if(!r.every(Boolean)||!t){ const first=document.querySelector('[aria-invalid="true"]'); if(first) first.focus(); return; }
+  Session.login({name:$('name').value.trim(),email:$('email').value.trim(),specialty:$('spec').value,wilaya:$('wilaya').value,status:'pending'});
+  $('f').classList.add('hidden'); $('done').classList.remove('hidden'); $('done').scrollIntoView({behavior:'smooth'});
+});
+
+</script>
+</body>
+</html>

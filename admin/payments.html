@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محك | لوحة التحكم | المدفوعات</title>
+<link rel="icon" href="../assets/app-icon.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="stylesheet" href="admin.css">
+<script src="../assets/data.js"></script>
+<script src="admin-shell.js"></script>
+</head>
+<body class="font-body">
+<div id="page" data-title="المدفوعات" data-subtitle="التحقق من وصولات CCP وبريدي موب وسجل التحويلات" data-active="payments.html" hidden>
+
+  <!-- Asymmetric Band 1: Lead Confirmed Volume (7 cols) + Method Split & Pending (5 cols) -->
+  <div id="sum" class="grid lg:grid-cols-12 gap-5 items-stretch"></div>
+
+  <!-- Pending Receipt Verification Queue -->
+  <section class="mt-8" aria-labelledby="queue-title">
+    <div class="flex items-center justify-between gap-3 mb-4">
+      <div>
+        <h2 id="queue-title" class="font-display text-lg font-bold text-slate-deep">وصولات بانتظار التحقق</h2>
+        <p class="text-xs text-slate-mute mt-0.5">طابق المبلغ ورقم العملية في الوصل قبل تفعيل التحميل للمختص</p>
+      </div>
+      <span id="queue-count" class="status-badge status-warn"></span>
+    </div>
+    <div id="queue" class="grid md:grid-cols-2 gap-5"></div>
+  </section>
+
+  <!-- Processed Payments Ledger -->
+  <section class="adm-panel mt-8 overflow-hidden" aria-labelledby="ledger-title">
+    <div class="px-6 py-4 border-b border-sand">
+      <h2 id="ledger-title" class="font-display text-lg font-bold text-slate-deep">سجل التحويلات المعالجة</h2>
+    </div>
+    <div class="overflow-x-auto relative">
+      <table class="adm-table">
+        <caption class="sr-only">سجل المدفوعات المؤكدة والمرفوضة</caption>
+        <thead>
+          <tr>
+            <th scope="col">الطلب</th>
+            <th scope="col">المشتري</th>
+            <th scope="col" class="col-hide-sm">الطريقة</th>
+            <th scope="col">المبلغ</th>
+            <th scope="col" class="col-hide-sm">التاريخ</th>
+            <th scope="col">النتيجة</th>
+          </tr>
+        </thead>
+        <tbody id="log"></tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  const M = MIHAK;
+
+  function render() {
+    const os = Admin.orders();
+    const ok = os.filter(o => o.status === 'confirmed');
+    const pen = os.filter(o => o.status === 'pending');
+    const sum = a => a.reduce((s, o) => s + o.total, 0);
+
+    const ccpN = ok.filter(o => o.method === 'ccp').length;
+    const bmN = ok.filter(o => o.method === 'baridimob').length;
+    const okN = ok.length || 1;
+    const ccpPct = Math.round((ccpN / okN) * 100);
+    const bmPct = 100 - ccpPct;
+
+    document.getElementById('sum').innerHTML = `
+      <div class="adm-panel p-6 lg:col-span-7 flex flex-col justify-between">
+        <div>
+          <p class="text-xs font-semibold text-sage-700">إجمالي المدفوعات المؤكدة</p>
+          <p class="font-display text-3xl sm:text-4xl font-bold text-slate-deep num mt-2">${M.fmt(sum(ok))}</p>
+          <p class="text-xs text-slate-mute mt-1.5">موزعة على <span class="num font-semibold text-slate-ink">${ok.length}</span> تحويلات مؤكدة</p>
+        </div>
+        <div class="mt-6 pt-4 border-t border-sand">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-medium text-slate-ink">توزيع وسائل الدفع المؤكدة</span>
+            <span class="text-slate-mute">CCP (<span class="num">${ccpPct}%</span>) • بريدي موب (<span class="num">${bmPct}%</span>)</span>
+          </div>
+          <div class="h-2.5 rounded-full bg-cream-2 overflow-hidden flex">
+            <div class="bg-sage-700 h-full" style="width:${ccpPct}%"></div>
+            <div class="bg-brass h-full" style="width:${bmPct}%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="adm-panel p-6 lg:col-span-5 flex flex-col justify-between">
+        <div>
+          <p class="text-xs font-semibold text-brass">قيد التحقق المالي</p>
+          <p class="font-display text-3xl font-bold text-slate-deep num mt-2">${M.fmt(sum(pen))}</p>
+          <p class="text-xs text-slate-mute mt-1.5"><span class="num font-semibold text-slate-ink">${pen.length}</span> ${pen.length === 1 ? 'وصل ينتظر المراجعة' : 'وصولات تنتظر المراجعة'}</p>
+        </div>
+        <div class="mt-6 pt-4 border-t border-sand flex items-center justify-between text-xs text-slate-soft">
+          <span>متوسط قيمة الطلب المؤكد</span>
+          <span class="font-display font-bold text-base text-slate-deep num">${M.fmt(Math.round(sum(ok) / okN))}</span>
+        </div>
+      </div>`;
+
+    const qBadge = document.getElementById('queue-count');
+    qBadge.innerHTML = `<span class="status-dot" aria-hidden="true"></span><span>${pen.length ? pen.length + ' معلّق' : 'لا توجد وصولات معلّقة'}</span>`;
+    qBadge.className = pen.length ? 'status-badge status-warn' : 'status-badge status-ok';
+
+    document.getElementById('queue').innerHTML = pen.map(o => `
+      <article class="adm-panel p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-start justify-between gap-3 mb-4">
+            <div>
+              <p class="font-display font-bold text-base text-slate-deep"><span class="num">${o.id}</span> • ${M.user(o.userId).name}</p>
+              <p class="text-xs text-slate-soft mt-0.5">${Admin.titles(o.items).join('، ')}</p>
+            </div>
+            <span class="chip shrink-0">${M.paymentMethods[o.method]}</span>
+          </div>
+          ${Admin.receipt(o)}
+        </div>
+        <div class="mt-4 pt-4 border-t border-sand">
+          <p class="text-xs text-slate-soft mb-3.5">تأكد من مطابقة المبلغ <b class="num text-slate-deep">${M.fmt(o.total)}</b> مع الوصل قبل التفعيل.</p>
+          <div class="flex flex-wrap gap-2.5">
+            <button type="button" class="btn btn-primary !min-h-[40px] flex-1" data-ok="${o.id}">تأكيد الدفع وتفعيل التحميل</button>
+            <button type="button" class="btn btn-danger-ghost !min-h-[40px]" data-no="${o.id}">رفض الوصل</button>
+          </div>
+        </div>
+      </article>`).join('') || `
+      <div class="adm-panel p-10 text-center md:col-span-2">
+        <span class="w-11 h-11 rounded-full bg-sage-100 text-sage-700 inline-flex items-center justify-center mb-3">${Admin.icon('check', 20)}</span>
+        <p class="font-display font-bold text-slate-deep">كل الوصولات مُراجعة</p>
+        <p class="text-sm text-slate-mute mt-1">لا توجد تحويلات بانتظار التحقق حاليًا.</p>
+      </div>`;
+
+    document.getElementById('log').innerHTML = os.filter(o => o.status !== 'pending').map(o => `
+      <tr>
+        <td class="num font-semibold text-slate-deep">${o.id}</td>
+        <td class="font-medium text-slate-ink">${M.user(o.userId).name}</td>
+        <td class="text-slate-soft text-xs col-hide-sm">${M.paymentMethods[o.method]}</td>
+        <td class="num font-semibold text-slate-deep">${M.fmt(o.total)}</td>
+        <td class="num text-slate-mute text-xs col-hide-sm">${o.date}</td>
+        <td>${Admin.chip(o.status)}</td>
+      </tr>`).join('');
+  }
+
+  document.getElementById('queue').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    Admin.confirmOrder(b.dataset.ok || b.dataset.no, b.dataset.ok ? 'confirmed' : 'rejected', render);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

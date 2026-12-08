@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محك | إتمام الطلب</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/data.js"></script>
+<script src="assets/icons.js"></script>
+<script src="assets/shell.js"></script><script src="assets/kashida.js"></script>
+</head>
+<body class="bg-cream text-slate-ink font-body">
+<div id="site-header"></div>
+<main class="max-w-6xl mx-auto px-5 py-10">
+
+<h1 class="text-3xl font-semibold mb-8">إتمام الطلب</h1>
+<div id="empty" class="card p-10 text-center hidden"><p class="mb-6">لا توجد مقاييس في السلة.</p><a href="catalog.html" class="btn btn-primary">تصفح المقاييس</a></div>
+<form id="f" class="grid gap-8 lg:grid-cols-3" novalidate>
+  <div class="lg:col-span-2 space-y-6">
+    <fieldset class="card p-6">
+      <legend class="font-semibold px-1">طريقة الدفع</legend>
+      <div class="grid sm:grid-cols-2 gap-3 mt-3">
+        <label class="border border-sand rounded-xl p-4 cursor-pointer has-[:checked]:border-sage-500 has-[:checked]:bg-sage-50">
+          <input type="radio" name="m" value="ccp" class="accent-sage-600 me-2" checked><span class="font-medium">CCP</span>
+          <span class="block text-sm text-slate-mute mt-1">تحويل من حساب بريدي جاري</span></label>
+        <label class="border border-sand rounded-xl p-4 cursor-pointer has-[:checked]:border-sage-500 has-[:checked]:bg-sage-50">
+          <input type="radio" name="m" value="baridimob" class="accent-sage-600 me-2"><span class="font-medium">بريدي موب</span>
+          <span class="block text-sm text-slate-mute mt-1">تحويل عبر التطبيق</span></label>
+      </div>
+      <div class="mt-5 rounded-xl bg-brass-soft p-4 text-sm">
+        <p class="font-medium mb-2">حوّل المبلغ إلى الحساب التالي، ثم ارفع صورة الوصل.</p>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <dt class="text-slate-soft">الاسم</dt><dd>مركز محك (بيانات تجريبية)</dd>
+          <dt class="text-slate-soft">RIP</dt><dd class="num font-medium">00799999 0000000000 00</dd>
+          <dt class="text-slate-soft">المرجع</dt><dd class="num font-medium" id="ref"></dd>
+        </dl>
+        <p class="mt-2 text-slate-soft">اكتب المرجع في خانة الملاحظة عند التحويل ليسهل علينا مطابقته.</p>
+      </div>
+    </fieldset>
+    <div class="card p-6">
+      <label for="receipt" class="block font-semibold mb-1">وصل التحويل</label>
+      <p class="text-sm text-slate-mute mb-3">صورة أو PDF. تُراجع الإدارة الوصل وتؤكد الطلب.</p>
+      <label for="receipt" class="flex items-center gap-3 border-2 border-dashed border-sage-300 rounded-xl p-4 cursor-pointer hover:bg-sage-50">
+        <span class="chip">اختيار ملف</span><span id="rname" class="text-sm text-slate-soft">لم يُختر أي ملف</span></label>
+      <input id="receipt" type="file" class="sr-only" accept=".pdf,image/*" aria-describedby="receipt-err">
+      <p id="receipt-err" class="text-danger text-sm mt-2 hidden" role="alert"></p>
+    </div>
+  </div>
+  <aside class="card p-6 h-fit">
+    <h2 class="font-semibold mb-4">طلبك</h2>
+    <ul id="lines" class="space-y-2 text-sm mb-4"></ul>
+    <div class="flex justify-between text-lg font-semibold border-t border-sand pt-3 mb-5"><span>المجموع</span><span id="total"></span></div>
+    <button class="btn btn-primary w-full" type="submit">تأكيد الطلب</button>
+    <a href="cart.html" class="block text-center text-sm underline mt-3 text-slate-soft">العودة إلى السلة</a>
+  </aside>
+</form>
+</main>
+<div id="site-footer"></div>
+<script>
+
+const $=id=>document.getElementById(id);
+const ids=Cart.get(), items=ids.map(MIHAK.byId).filter(Boolean);
+if(!items.length){ $('f').classList.add('hidden'); $('empty').classList.remove('hidden'); }
+else {
+  if(!Session.get()){ /* guest allowed in prototype, but nudge */ }
+  const num='MH-'+(1043+JSON.parse(localStorage.getItem('mihak.myorders')||'[]').length);
+  $('ref').textContent=num;
+  $('lines').innerHTML=items.map(s=>`<li class="flex justify-between gap-3"><span>${s.title}</span><span class="shrink-0">${MIHAK.fmt(s.price)}</span></li>`).join('');
+  const total=items.reduce((a,s)=>a+s.price,0); $('total').textContent=MIHAK.fmt(total);
+  $('receipt').addEventListener('change',e=>{$('rname').textContent=e.target.files[0]?e.target.files[0].name:'لم يُختر أي ملف';});
+  $('f').addEventListener('submit',e=>{
+    e.preventDefault();
+    const has=$('receipt').files.length, er=$('receipt-err');
+    er.textContent=has?'':'أرفق وصل التحويل لإتمام الطلب.'; er.classList.toggle('hidden',!!has); $('receipt').setAttribute('aria-invalid',!has);
+    if(!has){ er.scrollIntoView({block:'center'}); return; }
+    const method=document.querySelector('input[name=m]:checked').value;
+    const order={id:num,items:ids,total,method,status:'pending',date:new Date().toISOString().slice(0,10)};
+    const list=JSON.parse(localStorage.getItem('mihak.myorders')||'[]'); list.unshift(order);
+    localStorage.setItem('mihak.myorders',JSON.stringify(list));
+    Library.add(ids); Cart.clear();
+    location.href='order-success.html?id='+num;
+  });
+}
+
+</script>
+</body>
+</html>

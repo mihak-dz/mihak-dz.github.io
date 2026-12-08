@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محك | تم استلام الطلب</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/data.js"></script>
+<script src="assets/icons.js"></script>
+<script src="assets/shell.js"></script><script src="assets/kashida.js"></script>
+</head>
+<body class="bg-cream text-slate-ink font-body">
+<div id="site-header"></div>
+<main class="max-w-6xl mx-auto px-5 py-16">
+
+<div class="max-w-lg mx-auto text-center card p-10">
+  <h1 class="text-2xl font-semibold mb-2">تم استلام طلبك</h1>
+  <p class="text-slate-soft mb-1">رقم الطلب <span id="oid" class="num font-semibold text-slate-ink"></span></p>
+  <p class="text-slate-soft mb-8">نراجع وصل التحويل ونؤكد الطلب، وغالبا خلال ساعات العمل. في هذا النموذج الأولي، مقاييسك متاحة للتحميل مباشرة في مكتبتك.</p>
+  <div class="flex gap-3 justify-center flex-wrap"><a href="library.html" class="btn btn-primary">اذهب إلى مشترياتي</a><a href="catalog.html" class="btn btn-ghost">تابع التصفح</a></div>
+</div>
+</main>
+<div id="site-footer"></div>
+<script>
+
+document.getElementById('oid').textContent=new URLSearchParams(location.search).get('id')||'';
+
+</script>
+</body>
+</html>

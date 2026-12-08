@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محك | السلة</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/data.js"></script>
+<script src="assets/icons.js"></script>
+<script src="assets/shell.js"></script><script src="assets/kashida.js"></script>
+</head>
+<body class="bg-cream text-slate-ink font-body">
+<div id="site-header"></div>
+<main class="max-w-6xl mx-auto px-5 py-10">
+
+<h1 class="text-3xl font-semibold mb-8">سلة المقاييس</h1>
+<div id="root"></div>
+</main>
+<div id="site-footer"></div>
+<script>
+
+function render(){
+  const ids=Cart.get(), root=document.getElementById('root');
+  if(!ids.length){
+    root.innerHTML=`<div class="card p-10 text-center"><p class="text-lg mb-1">السلة فارغة.</p><p class="text-slate-soft mb-6">اختر مقياسا من الكتالوج وأضفه هنا.</p><a href="catalog.html" class="btn btn-primary">تصفح المقاييس</a></div>`; return;
+  }
+  const items=ids.map(MIHAK.byId).filter(Boolean), total=items.reduce((s,x)=>s+x.price,0);
+  root.innerHTML=`<div class="grid gap-8 lg:grid-cols-3">
+    <ul class="lg:col-span-2 space-y-3">${items.map(s=>`
+      <li class="card p-4 flex items-center gap-4">
+        <div class="flex-1 min-w-0">
+          <a href="scale.html?id=${s.id}" class="font-semibold hover:underline">${s.title}</a>
+          <p class="text-sm text-slate-mute">${MIHAK.spec(s.specialty).name}، ملف PDF</p>
+        </div>
+        <p class="font-semibold">${MIHAK.fmt(s.price)}</p>
+        <button class="text-sm text-danger underline" data-rm="${s.id}" aria-label="إزالة ${s.title} من السلة">إزالة</button>
+      </li>`).join('')}</ul>
+    <aside class="card p-6 h-fit">
+      <h2 class="font-semibold mb-4">ملخص الطلب</h2>
+      <dl class="space-y-2 text-sm mb-4"><div class="flex justify-between"><dt>عدد المقاييس</dt><dd class="num">${items.length}</dd></div>
+      <div class="flex justify-between text-lg font-semibold border-t border-sand pt-3"><dt>المجموع</dt><dd>${MIHAK.fmt(total)}</dd></div></dl>
+      <a href="checkout.html" class="btn btn-primary w-full">متابعة إلى الدفع</a>
+      <p class="text-xs text-slate-mute mt-3">التحميل متاح بعد تأكيد الدفع من طرف الإدارة.</p>
+    </aside></div>`;
+  root.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{Cart.remove(b.dataset.rm);render();});
+}
+render();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محك | لوحة التحكم | الإحصائيات</title>
+<link rel="icon" href="../assets/app-icon.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="stylesheet" href="admin.css">
+<script src="../assets/data.js"></script>
+<script src="admin-shell.js"></script>
+</head>
+<body class="font-body">
+<div id="page" data-title="الإحصائيات" data-subtitle="تحليل الإيرادات، حصص التخصصات، وأداء المقاييس المنشورة" data-active="stats.html" hidden>
+
+  <!-- Band 1: Revenue Trajectory (8 cols) + Stacked Analytical Summary (4 cols) -->
+  <div class="grid lg:grid-cols-12 gap-5 items-stretch">
+    <section class="adm-panel p-6 lg:col-span-8 flex flex-col justify-between" aria-labelledby="s-rev-title">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p id="s-rev-title" class="text-xs font-semibold text-sage-700">تطور الإيرادات الشهرية</p>
+          <p id="s-rev-total" class="font-display text-3xl sm:text-4xl font-bold text-slate-deep num mt-2"></p>
+          <p id="s-rev-sub" class="text-xs text-slate-mute mt-1"></p>
+        </div>
+        <div class="adm-seg" role="group" aria-label="مدى الإحصائيات" id="range-seg">
+          <button type="button" data-r="6" aria-pressed="true">6 أشهر</button>
+          <button type="button" data-r="3" aria-pressed="false">آخر 3 أشهر</button>
+        </div>
+      </div>
+      <div class="mt-6" id="rev"></div>
+    </section>
+
+    <section class="adm-panel p-6 lg:col-span-4 flex flex-col justify-between" aria-labelledby="s-kpis-title">
+      <div>
+        <h2 id="s-kpis-title" class="font-display text-lg font-bold text-slate-deep">مؤشرات الأداء</h2>
+        <p class="text-xs text-slate-mute mt-1">ملخص حجم السوق القياسي على المنصة</p>
+      </div>
+      <dl id="kpi-stack" class="mt-6 divide-y divide-sand text-sm"></dl>
+    </section>
+  </div>
+
+  <!-- Band 2: Two Contrasting Visuals (Donut 5 cols + Specialty Ranked Bars 7 cols) -->
+  <div class="grid lg:grid-cols-12 gap-5 mt-5 items-stretch">
+    <section class="adm-panel p-6 lg:col-span-5 flex flex-col justify-between" aria-labelledby="s-donut-title">
+      <div>
+        <h2 id="s-donut-title" class="font-display text-lg font-bold text-slate-deep">الحصة النسبية للتخصصات</h2>
+        <p class="text-xs text-slate-mute mt-1">مجموع الحصص يساوي 100% من النسخ المباعة</p>
+      </div>
+      <div class="mt-6 grid sm:grid-cols-[150px_1fr] gap-5 items-center" id="donut"></div>
+    </section>
+
+    <section class="adm-panel p-6 lg:col-span-7 flex flex-col justify-between" aria-labelledby="s-spec-title">
+      <div>
+        <h2 id="s-spec-title" class="font-display text-lg font-bold text-slate-deep">المبيعات حسب التخصص</h2>
+        <p class="text-xs text-slate-mute mt-1">عدد التراخيص المباعة مقارنة بالتخصص الأعلى طلبًا</p>
+      </div>
+      <div id="spec" class="mt-6 space-y-4"></div>
+    </section>
+  </div>
+
+  <!-- Band 3: Sortable Full Scale Performance Table -->
+  <section class="adm-panel mt-5 overflow-hidden" aria-labelledby="s-table-title">
+    <div class="px-6 py-4 border-b border-sand flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 id="s-table-title" class="font-display text-lg font-bold text-slate-deep">أداء المقاييس المنشورة</h2>
+        <p class="text-xs text-slate-mute mt-0.5">مرتّبة حسب المبيعات والإيراد التقديري ومعامل الثبات</p>
+      </div>
+    </div>
+    <div class="overflow-x-auto relative">
+      <table class="adm-table">
+        <caption class="sr-only">جدول أداء المقاييس المنشورة من حيث المبيعات والإيراد والثبات</caption>
+        <thead>
+          <tr>
+            <th scope="col">المقياس</th>
+            <th scope="col" class="col-hide-md">التخصص</th>
+            <th scope="col" aria-sort="descending"><button type="button" class="sort-btn" data-sort="sales" data-dir="desc"><span>النسخ المباعة</span><span class="sort-ind" data-sico></span></button></th>
+            <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="revenue"><span>الإيراد التقديري</span><span class="sort-ind" data-sico></span></button></th>
+            <th scope="col" class="col-hide-sm" aria-sort="none"><button type="button" class="sort-btn" data-sort="alpha"><span>الثبات α</span><span class="sort-ind" data-sico></span></button></th>
+            <th scope="col" class="col-hide-md" aria-sort="none"><button type="button" class="sort-btn" data-sort="sample"><span>العينة</span><span class="sort-ind" data-sico></span></button></th>
+          </tr>
+        </thead>
+        <tbody id="perf-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  const M = MIHAK;
+  const palette = ['#3B5237', '#64805D', '#9A6E2A', '#4D5E6B', '#A3BA9B', '#B99B6B'];
+  let range = 6;
+  let sortKey = 'sales';
+  let sortDir = 'desc';
+
+  function renderRevenue() {
+    const data = range === 3 ? M.stats.revenueByMonth.slice(-3) : M.stats.revenueByMonth;
+    const total = data.reduce((a, b) => a + b[1], 0);
+    const max = Math.max(...data.map(x => x[1]));
+    const avg = Math.round(total / data.length);
+
+    document.getElementById('s-rev-total').textContent = M.fmt(total);
+    document.getElementById('s-rev-sub').textContent = `متوسط شهري: ${M.fmt(avg)} • الشهر الأخير غير مكتمل`;
+
+    const W = 620, H = 225, padT = 26, padB = 34, padR = 44, padL = 12;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const step = plotW / data.length;
+    const bw = Math.min(54, Math.round(step * 0.48));
+
+    const pts = data.map((x, i) => {
+      const cx = W - padR - step * (i + 0.5);
+      const h = (x[1] / max) * plotH;
+      return { label: x[0], val: x[1], cx, y: padT + (plotH - h), h, curr: i === data.length - 1 };
+    });
+
+    const areaPath = `M ${pts[0].cx.toFixed(1)} ${(padT + plotH).toFixed(1)} ` +
+      pts.map(p => `L ${p.cx.toFixed(1)} ${p.y.toFixed(1)}`).join(' ') +
+      ` L ${pts[pts.length - 1].cx.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+    document.getElementById('rev').innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="الإيرادات الشهرية بمجموع ${M.fmt(total)}">
+        <title>الإيرادات الشهرية</title>
+        <defs>
+          <linearGradient id="stArea" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#3B5237" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#3B5237" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        ${[0, 0.5, 1].map(t => {
+          const y = padT + plotH * (1 - t);
+          return `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="#E6E0D3" stroke-dasharray="${t === 0 ? 'none' : '3 4'}"/>` +
+            `<text x="${W - 4}" y="${y + 4}" text-anchor="end" direction="ltr" font-size="11" fill="#6E7E8A">${Math.round(max * t / 1000)}k</text>`;
+        }).join('')}
+        <path d="${areaPath}" fill="url(#stArea)"/>
+        <polyline points="${pts.map(p => `${p.cx.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="#9A6E2A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        ${pts.map(p => `
+          <g class="chart-bar">
+            <rect x="${(p.cx - bw / 2).toFixed(1)}" y="${p.y.toFixed(1)}" width="${bw}" height="${p.h.toFixed(1)}" rx="5" fill="${p.curr ? '#A3BA9B' : '#3B5237'}" fill-opacity="0.9"/>
+            <text x="${p.cx.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1D2932">${Math.round(p.val / 1000)}k</text>
+            <text x="${p.cx.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#4D5E6B">${p.label}</text>
+          </g>`).join('')}
+      </svg>`;
+  }
+
+  function renderKpisAndCharts() {
+    const pub = Admin.scales().filter(s => s.status === 'published');
+    const sp = M.stats.salesBySpecialty.slice().sort((a, b) => b[1] - a[1]);
+    const totalCopies = sp.reduce((a, b) => a + b[1], 0);
+    const totalNormSample = pub.reduce((a, s) => a + s.sample, 0);
+    const avgAlpha = (pub.reduce((a, s) => a + s.alpha, 0) / (pub.length || 1)).toFixed(2);
+    const avgPrice = Math.round(pub.reduce((a, s) => a + s.price, 0) / (pub.length || 1));
+
+    document.getElementById('kpi-stack').innerHTML = [
+      ['إجمالي النسخ المباعة', `<span class="num">${totalCopies}</span> نسخة`],
+      ['متوسط سعر المقياس', `<span class="num">${M.fmt(avgPrice)}</span>`],
+      ['متوسط معامل الثبات (α)', `<span class="num">${avgAlpha}</span>`],
+      ['مجموع عينات التقنين', `<span class="num">${totalNormSample.toLocaleString('en-US').replace(/,/g, ' ')}</span> مفحوص`],
+    ].map(([k, v]) => `
+      <div class="py-3.5 flex items-center justify-between gap-3">
+        <dt class="text-slate-soft">${k}</dt>
+        <dd class="font-display font-bold text-base text-slate-deep">${v}</dd>
+      </div>`).join('');
+
+    // Donut
+    const r = 52, C = 2 * Math.PI * r;
+    let offset = 0;
+    const slices = sp.map(([id, n], idx) => {
+      const len = (n / totalCopies) * C;
+      const seg = `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${palette[idx % palette.length]}" stroke-width="18" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 70 70)"/>`;
+      offset += len;
+      return seg;
+    }).join('');
+
+    document.getElementById('donut').innerHTML = `
+      <svg viewBox="0 0 140 140" class="w-36 h-36 mx-auto" role="img" aria-label="توزيع ${totalCopies} نسخة على 6 تخصصات">
+        <title>حصة المبيعات حسب التخصص</title>
+        <circle cx="70" cy="70" r="${r}" fill="none" stroke="#EFEBE1" stroke-width="18"/>
+        ${slices}
+        <text x="70" y="67" text-anchor="middle" font-size="20" font-weight="700" fill="#1D2932" class="font-display">${totalCopies}</text>
+        <text x="70" y="84" text-anchor="middle" font-size="11" fill="#6E7E8A">إجمالي النسخ</text>
+      </svg>
+      <ul class="space-y-2.5">${sp.map(([id, n], idx) => `
+        <li class="flex items-center justify-between gap-2 text-xs">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${palette[idx % palette.length]}" aria-hidden="true"></span>
+            <span class="text-slate-ink truncate">${M.spec(id).name}</span>
+          </span>
+          <span class="num text-slate-soft shrink-0"><b class="text-slate-deep">${Math.round(n / totalCopies * 100)}%</b></span>
+        </li>`).join('')}</ul>`;
+
+    // Ranked specialty bars
+    const sm = sp[0][1];
+    document.getElementById('spec').innerHTML = sp.map(([id, n], idx) => `
+      <div>
+        <div class="flex items-center justify-between gap-3 text-sm mb-1.5">
+          <span class="font-medium text-slate-deep">${M.spec(id).name}</span>
+          <span class="num text-xs text-slate-soft"><b class="text-slate-deep">${n}</b> نسخة (${Math.round(n / totalCopies * 100)}%)</span>
+        </div>
+        <div class="h-2.5 rounded-full bg-cream-2 overflow-hidden">
+          <div class="h-full rounded-full" style="width:${(n / sm * 100).toFixed(1)}%;background:${palette[idx % palette.length]}"></div>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderTable() {
+    const pub = Admin.scales().filter(s => s.status === 'published').map(s => ({ ...s, revenue: s.sales * s.price }));
+    const mult = sortDir === 'asc' ? 1 : -1;
+    pub.sort((a, b) => (a[sortKey] - b[sortKey]) * mult);
+    const maxRev = Math.max(...pub.map(x => x.revenue), 1);
+
+    document.querySelectorAll('.sort-btn').forEach(btn => {
+      const active = btn.dataset.sort === sortKey;
+      btn.dataset.dir = active ? sortDir : '';
+      btn.closest('th').setAttribute('aria-sort', active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+      btn.querySelector('[data-sico]').innerHTML = Admin.icon(active ? (sortDir === 'asc' ? 'up' : 'down') : 'sort', 13);
+    });
+
+    document.getElementById('perf-rows').innerHTML = pub.map(s => `
+      <tr>
+        <td class="font-semibold text-slate-deep">${s.title}</td>
+        <td class="text-xs text-slate-soft col-hide-md">${M.spec(s.specialty).name}</td>
+        <td class="num font-semibold text-slate-deep">${s.sales}</td>
+        <td>
+          <div class="flex items-center gap-3">
+            <span class="num font-semibold text-sage-700 w-24">${M.fmt(s.revenue)}</span>
+            <div class="hidden sm:block w-24 h-1.5 rounded-full bg-cream-2 overflow-hidden">
+              <div class="h-full rounded-full bg-sage-600" style="width:${(s.revenue / maxRev * 100).toFixed(1)}%"></div>
+            </div>
+          </div>
+        </td>
+        <td class="num font-semibold text-slate-ink col-hide-sm">${s.alpha.toFixed(2)}</td>
+        <td class="num text-slate-mute col-hide-md">${s.sample.toLocaleString('en-US').replace(/,/g, ' ')}</td>
+      </tr>`).join('');
+  }
+
+  document.getElementById('range-seg').addEventListener('click', e => {
+    const b = e.target.closest('[data-r]');
+    if (!b) return;
+    range = Number(b.dataset.r);
+    document.querySelectorAll('#range-seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    renderRevenue();
+  });
+
+  document.querySelectorAll('.sort-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (sortKey === btn.dataset.sort) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      else { sortKey = btn.dataset.sort; sortDir = 'desc'; }
+      renderTable();
+    });
+  });
+
+  renderRevenue();
+  renderKpisAndCharts();
+  renderTable();
+})();
+</script>
+</body>
+</html>

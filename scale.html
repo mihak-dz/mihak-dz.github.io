@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-type="service">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محك | تفاصيل المقياس</title>
+<meta name="description" content="الخصائص السيكومترية ومعاينة البنود وجداول المعايير لمقاييس محك النفسية.">
+<link rel="icon" href="assets/app-icon.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/data.js"></script>
+<script src="assets/icons.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/kashida.js"></script>
+</head>
+<body class="bg-cream text-slate-ink font-body">
+<div id="site-header"></div>
+<main id="main-content" class="wrap py-12 lg:py-16"></main>
+<div id="site-footer"></div>
+
+<script>
+(function () {
+  const id = new URLSearchParams(location.search).get('id') || 'mq-01';
+  const s = MIHAK.byId(id);
+  const main = document.getElementById('main-content');
+
+  if (!s || s.status !== 'published') {
+    main.innerHTML = '<div class="card p-12 text-center max-w-lg mx-auto"><p class="font-display text-xl font-semibold mb-3">المقياس غير متوفر</p><p class="text-sm text-slate-soft mb-6">قد يكون هذا المقياس قيد التقنين أو غير منشور حاليًا.</p><a href="catalog.html" class="btn btn-primary">العودة إلى المقاييس</a></div>';
+    return;
+  }
+
+  document.title = 'محك | ' + s.title;
+  const sp = MIHAK.spec(s.specialty);
+  const bar = v => `<div class="h-2 bg-sage-100 rounded-full overflow-hidden"><div class="h-full bg-sage-600 rounded-full" style="width:${(v * 100).toFixed(0)}%"></div></div>`;
+  const rows = [
+    ['معامل الثبات (ألفا كرونباخ)', s.alpha],
+    ['ثبات إعادة الاختبار', s.retest],
+  ];
+  const sampleItems = [
+    'أشعر بالتوتر عندما يُطلب مني الحديث أمام الآخرين.',
+    'أتجنب المناسبات التي قد أكون فيها محط الأنظار.',
+    'أخشى أن يلاحظ الناس ارتباكي.',
+  ];
+  const related = MIHAK.scales.filter(x => x.status === 'published' && x.id !== s.id && x.specialty === s.specialty).slice(0, 3);
+  const owned = Library.get().includes(s.id);
+
+  main.innerHTML = `
+  <nav class="text-sm text-slate-mute mb-8 flex items-center gap-2" aria-label="مسار التنقل">
+    <a href="catalog.html" class="hover:text-slate-deep">المقاييس</a>
+    <span aria-hidden="true">/</span>
+    <a href="catalog.html?spec=${s.specialty}" class="hover:text-slate-deep">${sp.name}</a>
+  </nav>
+
+  <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+    <article class="lg:col-span-8">
+      <p class="kicker mb-3">${sp.name}، ${s.age}</p>
+      <h1 class="display-section font-display leading-tight">${s.title}</h1>
+      <p class="mt-5 text-lg text-slate-soft leading-relaxed max-w-prose">${s.desc}</p>
+
+      <dl class="mt-9 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+        <div class="card p-5"><dt class="text-xs text-slate-mute">عدد البنود</dt><dd class="font-display text-2xl font-bold text-slate-deep num mt-1">${s.items}</dd></div>
+        <div class="card p-5"><dt class="text-xs text-slate-mute">المدة (دقيقة)</dt><dd class="font-display text-2xl font-bold text-slate-deep num mt-1">${s.minutes}</dd></div>
+        <div class="card p-5"><dt class="text-xs text-slate-mute">عينة التقنين</dt><dd class="font-display text-2xl font-bold text-slate-deep num mt-1">${s.sample.toLocaleString('en-US').replace(/,/g, ' ')}</dd></div>
+        <div class="card p-5"><dt class="text-xs text-slate-mute">الإصدار</dt><dd class="font-display text-2xl font-bold text-slate-deep num mt-1">${s.version}</dd></div>
+      </dl>
+
+      <section class="mt-14">
+        <h2 class="font-display text-2xl font-semibold mb-5">الخصائص السيكومترية</h2>
+        <div class="card divide-y divide-sand">
+          ${rows.map(([l, v]) => `
+            <div class="p-5 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2.5 items-center">
+              <span class="font-medium text-slate-deep">${l}</span>
+              <span class="font-display text-lg font-bold text-sage-700 num">${v.toFixed(2)}</span>
+              <div class="col-span-2">${bar(v)}</div>
+            </div>`).join('')}
+          <div class="p-5 flex flex-col sm:flex-row sm:justify-between gap-2"><span class="font-medium text-slate-deep">الصدق</span><span class="text-slate-soft text-sm">صدق المحكمين، الصدق العاملي، الصدق التلازمي</span></div>
+          <div class="p-5 flex flex-col sm:flex-row sm:justify-between gap-2"><span class="font-medium text-slate-deep">المعايير</span><span class="text-slate-soft text-sm">درجات معيارية ومئينات حسب الجنس والسن</span></div>
+        </div>
+      </section>
+
+      <section class="mt-14">
+        <h2 class="font-display text-2xl font-semibold mb-5">معاينة البنود</h2>
+        <div class="card p-6 sm:p-7">
+          <ol class="space-y-4 list-decimal ps-5">
+            ${sampleItems.map(t => `<li class="text-slate-deep font-medium">${t}<div class="mt-1 text-xs font-normal text-slate-mute">لا تنطبق، نادرًا، أحيانًا، غالبًا، دائمًا</div></li>`).join('')}
+          </ol>
+          <p class="mt-5 text-sm text-slate-soft border-t border-sand pt-4">بنود تمثيلية فقط. تجد الكراسة الكاملة ومفتاح التصحيح وجداول المعايير في ملف PDF بعد الشراء.</p>
+        </div>
+      </section>
+
+      <section class="mt-14">
+        <h2 class="font-display text-2xl font-semibold mb-5">ما يتضمنه ملف PDF</h2>
+        <ul class="grid sm:grid-cols-2 gap-3.5 text-sm text-slate-soft">
+          <li class="card p-4 flex items-center gap-3"><span class="text-sage-700 shrink-0">${Icons.get('check', 18)}</span><span>كراسة المقياس وتعليمات التطبيق</span></li>
+          <li class="card p-4 flex items-center gap-3"><span class="text-sage-700 shrink-0">${Icons.get('check', 18)}</span><span>مفتاح التصحيح وطريقة حساب الدرجات</span></li>
+          <li class="card p-4 flex items-center gap-3"><span class="text-sage-700 shrink-0">${Icons.get('check', 18)}</span><span>جداول المعايير وتفسير الدرجات</span></li>
+          <li class="card p-4 flex items-center gap-3"><span class="text-sage-700 shrink-0">${Icons.get('check', 18)}</span><span>الدليل الفني: الصدق والثبات وعينة التقنين</span></li>
+        </ul>
+      </section>
+    </article>
+
+    <aside class="lg:col-span-4 lg:sticky lg:top-24 self-start">
+      <div class="card p-7 shadow-soft">
+        <p class="text-xs font-semibold text-slate-mute">سعر الترخيص المهني</p>
+        <p class="font-display text-3xl font-bold text-sage-700 num mt-1.5">${MIHAK.fmt(s.price)}</p>
+        <p class="text-sm text-slate-soft mt-2.5 leading-relaxed">ملف PDF جاهز للطباعة، تحميل فوري من مكتبتك بعد تأكيد الدفع.</p>
+        ${owned
+          ? `<a href="library.html" class="btn btn-ghost w-full mt-6">لديك هذا المقياس، افتح مشترياتي</a>`
+          : `<button id="add" type="button" class="btn btn-primary w-full mt-6">أضف إلى السلة</button>
+             <a href="cart.html" id="go" class="btn btn-ghost w-full mt-3 hidden">الانتقال إلى السلة</a>`}
+        <div class="mt-6 pt-5 border-t border-sand flex items-start gap-2.5 text-xs text-slate-mute leading-relaxed">
+          <span class="text-sage-600 shrink-0 mt-0.5">${Icons.get('shield', 16)}</span>
+          <span>الشراء متاح للمختصين المسجلين بعد التحقق من الصفة المهنية، ويحمل الملف اسم مشتريه.</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  ${related.length ? `
+  <section class="mt-20 pt-14 border-t border-sand">
+    <h2 class="font-display text-2xl font-semibold mb-6">مقاييس أخرى في ${sp.name}</h2>
+    <div class="grid sm:grid-cols-3 gap-6">
+      ${related.map(r => `
+        <a href="scale.html?id=${r.id}" class="card p-6 flex flex-col justify-between bg-surface-pure">
+          <div>
+            <p class="text-xs text-slate-mute">${r.age}</p>
+            <h3 class="font-display text-lg font-bold leading-snug mt-2 text-slate-deep">${r.title}</h3>
+          </div>
+          <p class="font-display text-lg text-sage-700 font-bold num mt-5 pt-4 border-t border-sand">${MIHAK.fmt(r.price)}</p>
+        </a>`).join('')}
+    </div>
+  </section>` : ''}`;
+
+  const add = document.getElementById('add');
+  if (add) {
+    const mark = () => {
+      add.textContent = 'أُضيف إلى السلة';
+      add.disabled = true;
+      document.getElementById('go').classList.remove('hidden');
+    };
+    if (Cart.get().includes(s.id)) mark();
+    add.addEventListener('click', () => { Cart.add(s.id); mark(); });
+  }
+})();
+</script>
+</body>
+</html>

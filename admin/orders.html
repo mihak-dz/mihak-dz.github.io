@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محك | لوحة التحكم | الطلبات</title>
+<link rel="icon" href="../assets/app-icon.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="stylesheet" href="admin.css">
+<script src="../assets/data.js"></script>
+<script src="admin-shell.js"></script>
+</head>
+<body class="font-body">
+<div id="page" data-title="الطلبات" data-subtitle="مراجعة طلبات الشراء، معاينة الوصولات، وتأكيد التفعيل" data-active="orders.html" hidden>
+
+  <!-- Toolbar: Filter Pills + Search + Live Summary -->
+  <div class="adm-panel p-4 sm:p-5 mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="تصفية حسب حالة الطلب" id="tabs"></div>
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="relative w-full sm:w-64">
+        <span id="q-ico" class="pointer-events-none absolute inset-y-0 start-3.5 flex items-center text-slate-mute"></span>
+        <input id="q" type="search" class="field !min-h-[40px] !py-1.5 !ps-10 text-sm" placeholder="بحث برقم الطلب أو المختص..." aria-label="بحث في الطلبات">
+      </div>
+      <div id="summary" class="text-xs text-slate-mute bg-cream-2 border border-sand rounded-lg px-3 py-2 whitespace-nowrap"></div>
+    </div>
+  </div>
+
+  <!-- Orders Table -->
+  <section class="adm-panel overflow-hidden" aria-label="قائمة الطلبات">
+    <div class="overflow-x-auto relative">
+      <table class="adm-table">
+        <caption class="sr-only">قائمة طلبات المقاييس وحالة الدفع</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="id"><span>الطلب</span><span class="sort-ind" data-sico></span></button></th>
+            <th scope="col">المشتري</th>
+            <th scope="col" class="col-hide-md">المقاييس</th>
+            <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="total"><span>المبلغ</span><span class="sort-ind" data-sico></span></button></th>
+            <th scope="col" class="col-hide-sm">طريقة الدفع</th>
+            <th scope="col" class="col-hide-sm" aria-sort="descending"><button type="button" class="sort-btn" data-sort="date" data-dir="desc"><span>التاريخ</span><span class="sort-ind" data-sico></span></button></th>
+            <th scope="col">الحالة</th>
+            <th scope="col"><span class="sr-only">إجراءات</span></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  const M = MIHAK;
+  let tab = 'all';
+  let query = '';
+  let sortKey = 'date';
+  let sortDir = 'desc';
+
+  document.getElementById('q-ico').innerHTML = Admin.icon('search', 16);
+
+  const tabs = [
+    ['all', 'الكل'],
+    ['pending', 'بانتظار المراجعة'],
+    ['confirmed', 'مؤكدة'],
+    ['rejected', 'مرفوضة'],
+  ];
+
+  function render() {
+    const os = Admin.orders();
+    document.getElementById('tabs').innerHTML = tabs.map(([k, t]) => {
+      const count = k === 'all' ? os.length : os.filter(o => o.status === k).length;
+      return `<button type="button" data-t="${k}" class="filter-pill !min-h-[38px] !py-1.5 text-xs" aria-pressed="${tab === k}"><span>${t}</span><span class="num ms-1.5 opacity-75">${count}</span></button>`;
+    }).join('');
+
+    const q = query.trim().toLowerCase();
+    let list = os.filter(o => {
+      if (tab !== 'all' && o.status !== tab) return false;
+      if (!q) return true;
+      const buyer = M.user(o.userId).name.toLowerCase();
+      const titles = Admin.titles(o.items).join(' ').toLowerCase();
+      return o.id.toLowerCase().includes(q) || buyer.includes(q) || titles.includes(q);
+    });
+
+    const mult = sortDir === 'asc' ? 1 : -1;
+    list.sort((a, b) => {
+      if (sortKey === 'total') return (a.total - b.total) * mult;
+      return String(a[sortKey]).localeCompare(String(b[sortKey])) * mult;
+    });
+
+    document.querySelectorAll('.sort-btn').forEach(btn => {
+      const active = btn.dataset.sort === sortKey;
+      btn.dataset.dir = active ? sortDir : '';
+      btn.closest('th').setAttribute('aria-sort', active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+      btn.querySelector('[data-sico]').innerHTML = Admin.icon(active ? (sortDir === 'asc' ? 'up' : 'down') : 'sort', 13);
+    });
+
+    const shownTotal = list.reduce((s, o) => s + o.total, 0);
+    document.getElementById('summary').innerHTML = `المجموع المعروض: <b class="text-slate-deep num">${M.fmt(shownTotal)}</b>`;
+
+    document.getElementById('rows').innerHTML = list.map(o => `
+      <tr>
+        <td class="num font-semibold text-slate-deep">${o.id}</td>
+        <td>
+          <p class="font-medium text-slate-deep">${M.user(o.userId).name}</p>
+          <p class="text-xs text-slate-mute">${M.user(o.userId).wilaya}</p>
+        </td>
+        <td class="text-slate-soft max-w-[16rem] truncate col-hide-md">${Admin.titles(o.items).join('، ')}</td>
+        <td class="num font-semibold text-slate-deep">${M.fmt(o.total)}</td>
+        <td class="text-slate-soft text-xs col-hide-sm">${M.paymentMethods[o.method]}</td>
+        <td class="num text-slate-mute text-xs col-hide-sm">${o.date}</td>
+        <td>${Admin.chip(o.status)}</td>
+        <td class="text-end whitespace-nowrap">
+          <div class="inline-flex items-center gap-2">
+            <button type="button" class="text-xs font-semibold text-slate-ink hover:text-sage-700 hover:underline cursor-pointer" data-view="${o.id}">عرض الوصل</button>
+            ${o.status === 'pending' ? `
+              <button type="button" class="btn btn-primary !min-h-[32px] !py-1 !px-3 text-xs" data-ok="${o.id}">تأكيد</button>
+              <button type="button" class="btn btn-danger-ghost !min-h-[32px] !py-1 !px-2.5 text-xs" data-no="${o.id}">رفض</button>` : ''}
+          </div>
+        </td>
+      </tr>`).join('') || '<tr><td colspan="8" class="p-10 text-center text-slate-mute">لا توجد طلبات مطابقة للتصفية الحالية.</td></tr>';
+  }
+
+  document.getElementById('tabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-t]');
+    if (b) { tab = b.dataset.t; render(); }
+  });
+
+  document.getElementById('q').addEventListener('input', e => { query = e.target.value; render(); });
+
+  document.querySelectorAll('.sort-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (sortKey === btn.dataset.sort) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      else { sortKey = btn.dataset.sort; sortDir = 'desc'; }
+      render();
+    });
+  });
+
+  document.getElementById('rows').addEventListener('click', e => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    const id = t.dataset.view || t.dataset.ok || t.dataset.no;
+    const o = Admin.orders().find(x => x.id === id);
+    if (!o) return;
+
+    if (t.dataset.view) {
+      const m = Admin.modal(`
+        <h2 class="font-display text-xl font-bold text-slate-deep mb-1">الطلب <span class="num">${o.id}</span></h2>
+        <p class="text-sm text-slate-soft mb-5">${Admin.titles(o.items).join('، ')}</p>
+        ${Admin.receipt(o)}
+        <div class="flex flex-wrap gap-2.5 mt-6">
+          ${o.status === 'pending' ? '<button type="button" class="btn btn-primary" id="mok">تأكيد الدفع</button><button type="button" class="btn btn-danger-ghost" id="mno">رفض الطلب</button>' : ''}
+          <button type="button" class="btn btn-ghost ms-auto" data-close>إغلاق</button>
+        </div>`);
+      m.el.querySelector('#mok')?.addEventListener('click', () => { Admin.confirmOrder(id, 'confirmed', render); m.close(); });
+      m.el.querySelector('#mno')?.addEventListener('click', () => { Admin.confirmOrder(id, 'rejected', render); m.close(); });
+    }
+    if (t.dataset.ok) Admin.confirmOrder(id, 'confirmed', render);
+    if (t.dataset.no) Admin.confirmOrder(id, 'rejected', render);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

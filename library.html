@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محك | مشترياتي</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/data.js"></script>
+<script src="assets/icons.js"></script>
+<script src="assets/shell.js"></script><script src="assets/kashida.js"></script>
+</head>
+<body class="bg-cream text-slate-ink font-body">
+<div id="site-header"></div>
+<main class="max-w-6xl mx-auto px-5 py-10">
+
+<div class="flex items-end justify-between flex-wrap gap-3 mb-8">
+  <div><h1 class="text-3xl font-semibold">مشترياتي</h1><p class="text-slate-soft">مقاييسك المشتراة بصيغة PDF، جاهزة للتحميل.</p></div>
+  <a href="catalog.html" class="btn btn-ghost">إضافة مقاييس</a>
+</div>
+<div id="root"></div>
+</main>
+<div id="site-footer"></div>
+<script>
+
+function pdfBlob(s){
+  const t='Mihak placeholder - '+s.id+' v'+s.version;
+  const body='BT /F1 18 Tf 72 720 Td ('+t+') Tj ET';
+  const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>','<< /Length '+body.length+' >>\nstream\n'+body+'\nendstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  let out='%PDF-1.4\n', xref=[];
+  objs.forEach((o,i)=>{xref.push(out.length); out+=(i+1)+' 0 obj\n'+o+'\nendobj\n';});
+  const x=out.length; out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+xref.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF';
+  return new Blob([out],{type:'application/pdf'});
+}
+const items=Library.get().map(MIHAK.byId).filter(Boolean), root=document.getElementById('root');
+if(!items.length){
+  root.innerHTML=`<div class="card p-10 text-center"><p class="text-lg mb-1">ما اشتريت أي مقياس بعد.</p><p class="text-slate-soft mb-6">بعد الشراء تظهر مقاييسك هنا للتحميل.</p><a href="catalog.html" class="btn btn-primary">تصفح المقاييس</a></div>`;
+} else {
+  root.innerHTML=`<ul class="grid gap-4 md:grid-cols-2">${items.map(s=>`
+    <li class="card p-5 flex gap-4 items-start">
+      <div class="flex-1">
+        <a href="scale.html?id=${s.id}" class="font-semibold hover:underline">${s.title}</a>
+        <p class="text-sm text-slate-mute mt-1">${MIHAK.spec(s.specialty).name}، النسخة <span class="num">${s.version}</span>، <span class="num">${s.items}</span> بندا</p>
+        <div class="flex gap-2 mt-3">
+          <button class="btn btn-primary !py-2 text-sm" data-dl="${s.id}">تحميل الكراسة PDF</button>
+          <button class="btn btn-ghost !py-2 text-sm" data-dl="${s.id}" data-key="1">مفتاح التصحيح</button>
+        </div>
+      </div>
+    </li>`).join('')}</ul>
+    <p class="text-sm text-slate-mute mt-6">الملفات المحمّلة تحمل اسمك كعلامة مائية في النسخة الحقيقية، واستعمالها مقصور على الاستعمال المهني.</p>`;
+  root.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{
+    const s=MIHAK.byId(b.dataset.dl), a=document.createElement('a');
+    a.href=URL.createObjectURL(pdfBlob(s)); a.download='mihak-'+s.id+(b.dataset.key?'-key':'')+'.pdf'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  });
+}
+
+</script>
+</body>
+</html>
